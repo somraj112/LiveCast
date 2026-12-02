@@ -28,7 +28,7 @@ const prismaMock = vi.hoisted(() => {
         const user = {
           id: crypto.randomUUID(),
           ...data,
-          role: 'VIEWER',
+          role: data.role ?? 'VIEWER',
           profileImage: null,
           bio: null,
           createdAt: new Date(),
@@ -142,6 +142,29 @@ describe('authentication API', () => {
     });
     expect(rejected.status).toBe(401);
     expect(rejected.body.error.code).toBe('INVALID_CREDENTIALS');
+  });
+
+  it('persists a creator selection and returns it when the account signs in', async () => {
+    const account = { username: 'studio_creator', email: 'creator@example.com', password: validTestPassword };
+    const registered = await request(app).post('/api/v1/auth/register').send({ ...account, role: 'CREATOR' });
+    expect(registered.status).toBe(201);
+    expect(registered.body.data.user.role).toBe('CREATOR');
+
+    const login = await request(app).post('/api/v1/auth/login').send({ email: account.email, password: account.password });
+    expect(login.status).toBe(200);
+    const me = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${login.body.data.accessToken}`);
+    expect(me.status).toBe(200);
+    expect(me.body.data.user.role).toBe('CREATOR');
+  });
+
+  it.each(['MODERATOR', 'ADMIN'])('rejects self-assignment of %s at signup', async (role) => {
+    const response = await request(app).post('/api/v1/auth/register').send({
+      username: 'unauthorized_role', email: 'role@example.com', password: validTestPassword, role,
+    });
+    expect(response.status).toBe(400);
+    expect(response.body.error.details).toContainEqual({ field: 'role', message: 'Choose Viewer or Creator.' });
+    expect(state.users.size).toBe(0);
+    expect(state.sessions.size).toBe(0);
   });
 
   it('returns consistent validation and duplicate-account errors', async () => {

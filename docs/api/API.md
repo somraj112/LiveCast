@@ -32,7 +32,8 @@ Content-Type: application/json
 {
   "username": "creator_name",
   "email": "user@example.com",
-  "password": "a-secure-password"
+  "password": "a-secure-password",
+  "role": "CREATOR"
 }
 
 Response: 201 Created
@@ -46,6 +47,11 @@ Response: 201 Created
 ```
 
 The rotating refresh token is returned as a secure HTTP-only cookie rather than in JSON.
+
+Signup accepts `VIEWER` and `CREATOR`. Omitting `role` defaults to `VIEWER`.
+The API stores the validated role on the account and loads it from the database when
+checking access to creator routes. Moderation is granted separately per stream using
+the stream's moderator assignments. Signup rejects `MODERATOR`.
 
 #### Login
 ```

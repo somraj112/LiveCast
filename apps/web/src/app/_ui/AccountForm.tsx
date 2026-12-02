@@ -5,11 +5,15 @@ import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { Button, Input, PasswordInput } from "@streamline/ui";
 import { AuthApiError, login, register } from "@/lib/auth";
+import { useAuthSession } from "./AuthSession";
 
-export default function AccountForm({ signup = false }: { signup?: boolean }) {
+export default function AccountForm({ signup = false, returnTo }: { signup?: boolean; returnTo?: string | string[] }) {
   const router = useRouter();
+  const { setSessionUser } = useAuthSession();
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const goesToStudio = returnTo === "/creator";
+  const switchHref = `${signup ? "/login" : "/signup"}${goesToStudio ? "?next=/creator" : ""}`;
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -19,6 +23,7 @@ export default function AccountForm({ signup = false }: { signup?: boolean }) {
     const username = String(data.get("username") || "").trim();
     const email = String(data.get("email") || "").trim();
     const password = String(data.get("password") || "");
+    const role = data.get("role") === "CREATOR" ? "CREATOR" : "VIEWER";
 
     if (signup && username.length < 3) {
       setError("Enter a username with at least three characters.");
@@ -31,13 +36,12 @@ export default function AccountForm({ signup = false }: { signup?: boolean }) {
 
     setLoading(true);
     try {
-      if (signup) await register({ username, email, password });
-      else await login({ email, password });
+      const user = signup ? await register({ username, email, password, role }) : await login({ email, password });
+      setSessionUser(user);
       form.reset();
-      router.push("/");
-      router.refresh();
+      router.replace(goesToStudio || (signup && user.role === "CREATOR") ? "/creator" : "/");
     } catch (cause) {
-      setError(cause instanceof AuthApiError ? cause.message : "LiveCast could not sign you in. Try again.");
+      setError(cause instanceof AuthApiError ? cause.message : signup ? "LiveCast could not create your profile. Try again." : "LiveCast could not sign you in. Try again.");
     } finally {
       setLoading(false);
     }
@@ -63,10 +67,26 @@ export default function AccountForm({ signup = false }: { signup?: boolean }) {
         <h1>{signup ? "Join LiveCast." : "Welcome back."}</h1>
         <p>
           {signup
-            ? "Create your profile for the broadcast guide."
+            ? "Create an account to watch or host broadcasts."
             : "Sign in to your LiveCast profile."}
         </p>
           <form onSubmit={submit} onChange={() => setError("")} aria-busy={loading}>
+            {signup && (
+              <fieldset className="signup-roles" aria-describedby="signup-moderator-note">
+                <legend>Account type</legend>
+                <div className="signup-role-options">
+                  <label>
+                    <input type="radio" name="role" value="VIEWER" defaultChecked required />
+                    <span><strong>Viewer</strong><small>Watch streams and join chat.</small></span>
+                  </label>
+                  <label>
+                    <input type="radio" name="role" value="CREATOR" />
+                    <span><strong>Creator</strong><small>Host streams from Creator Studio.</small></span>
+                  </label>
+                </div>
+                <p id="signup-moderator-note">Moderator access is assigned separately for each stream.</p>
+              </fieldset>
+            )}
             {signup && (
               <label>
                 Username
@@ -132,7 +152,7 @@ export default function AccountForm({ signup = false }: { signup?: boolean }) {
           </form>
         <div className="switch-account">
           {signup ? "Already have a profile?" : "New to LiveCast?"}{" "}
-          <Link href={signup ? "/login" : "/signup"}>
+          <Link href={switchHref}>
             {signup ? "Log in" : "Join LiveCast"} →
           </Link>
         </div>

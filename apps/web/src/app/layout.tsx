@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import "@streamline/ui/station.css";
 import "./globals.css";
+import { AuthSessionProvider } from "./_ui/AuthSession";
 import { SiteHeader } from "./_ui/SiteHeader";
 export const metadata: Metadata = {
   title: { default: "LiveCast — Discover", template: "%s · LiveCast" },
@@ -15,8 +17,10 @@ export default function RootLayout({
         <a href="#content" className="skip-link">
           Skip to content
         </a>
-        <SiteHeader />
-        {children}
+        <AuthSessionProvider>
+          <SiteHeader />
+          {children}
+        </AuthSessionProvider>
       </body>
     </html>
   );

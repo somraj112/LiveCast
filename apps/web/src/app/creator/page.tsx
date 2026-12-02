@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { CalendarClock, Copy, KeyRound, Pencil, Radio, Square, Trash2 } from "lucide-react";
 import { Button, Input } from "@streamline/ui";
-import { AuthApiError, getCurrentUser, type AuthUser } from "@/lib/auth";
+import { AuthApiError, type AuthUser } from "@/lib/auth";
+import { useAuthSession } from "../_ui/AuthSession";
 import {
   createStream,
   deleteStream,
@@ -39,8 +40,33 @@ function errorMessage(error: unknown) {
   return error instanceof AuthApiError ? error.message : "LiveCast could not complete that action.";
 }
 
-export default function CreatorDashboard() {
-  const [user, setUser] = useState<AuthUser | null>(null);
+export default function CreatorPage() {
+  const { session } = useAuthSession();
+  if (session.user?.role === "CREATOR") return <CreatorDashboard key={session.user.id} user={session.user} />;
+
+  return (
+    <main id="content" className="wrap creator-dashboard">
+      <header className="creator-heading"><h1>Creator Studio</h1></header>
+      <section className="stream-editor">
+        {session.status === "loading" ? <p role="status">Checking your session…</p> :
+          session.status === "error" ? <p role="alert">{session.message}</p> :
+          session.status === "signed-in" ? (
+            <>
+              <p>You’re signed in as <strong>{session.user.username}</strong> with the {session.user.role.toLowerCase()} role. Creator Studio requires a creator account.</p>
+              <Link href="/login?next=/creator">Sign in with a creator account →</Link>
+            </>
+          ) : (
+            <>
+              <p>Sign in with a creator account to manage your broadcasts.</p>
+              <Link href="/login?next=/creator">Log in →</Link>
+            </>
+          )}
+      </section>
+    </main>
+  );
+}
+
+function CreatorDashboard({ user }: { user: AuthUser }) {
   const [streams, setStreams] = useState<CreatorStream[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [form, setForm] = useState<StreamInput>(emptyForm);
@@ -57,12 +83,10 @@ export default function CreatorDashboard() {
     setLoading(true);
     setError("");
     try {
-      const [currentUser, creatorStreams, availableCategories] = await Promise.all([
-        getCurrentUser(),
+      const [creatorStreams, availableCategories] = await Promise.all([
         listCreatorStreams(),
         listCategories(),
       ]);
-      setUser(currentUser);
       setStreams(creatorStreams);
       setCategories(availableCategories);
       setForm((current) => current.categoryId || !availableCategories[0]
@@ -209,7 +233,7 @@ export default function CreatorDashboard() {
         <div>
           <span className="eyebrow"><span className="signal-dot" /> Creator studio</span>
           <h1>Run the <em>broadcast.</em></h1>
-          <p>{user ? `Signed in as ${user.username}.` : "Plan, schedule, and control your LiveCast streams."}</p>
+          <p>Signed in as {user.username}.</p>
         </div>
         <div className="creator-stat" aria-label={`${streams.length} streams`}>
           <strong>{streams.length}</strong>

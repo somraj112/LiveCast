@@ -7,6 +7,11 @@ import { asyncHandler } from '../utils/async-handler.js';
 
 const router = express.Router();
 
+router.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
+
 router.post('/register', validate(registerSchema), asyncHandler(authController.register));
 router.post('/login', validate(loginSchema), asyncHandler(authController.login));
 router.post('/refresh', asyncHandler(authController.refresh));
