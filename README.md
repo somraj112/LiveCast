@@ -1,6 +1,14 @@
 # LiveCast
 
-A monorepo streaming platform with shared packages and multiple applications.
+LiveCast is a project demo for live broadcasts, creator profiles, and replay
+viewing. The app currently supports signup, stream drafts and scheduling,
+discovery, and live demo rooms with chat and moderation.
+
+The next milestone is [browser streaming and creator replays](docs/architecture/BROWSER_STREAMING.md):
+creators go live in Creator Studio, viewers watch in LiveCast, and finished
+recordings appear on the creator's profile. The demo targets ten five-minute
+recordings on persistent storage, with an Oracle Cloud Always Free VM as the
+public hosting option if capacity is available.
 
 ## Structure
 
@@ -9,11 +17,7 @@ A monorepo streaming platform with shared packages and multiple applications.
   - `server/`: Backend application (Node.js/Express)
 - **packages/**: Shared packages
   - `ui/`: Reusable UI components
-  - `config/`: Shared ESLint, Prettier, TypeScript configs
-  - `types/`: Shared TypeScript type definitions
-  - `utils/`: Common utility functions
 - **docs/**: Project documentation
-- **scripts/**: Automation and deployment scripts
 
 ## Getting Started
 

@@ -1,5 +1,3 @@
-import { createPrivateKey } from 'node:crypto';
-
 // Validate before importing the application (which initializes Prisma).
 export function loadEnvironment(source = process.env) {
   const errors = [];
@@ -30,16 +28,6 @@ export function loadEnvironment(source = process.env) {
   if (production && (!source.METRICS_TOKEN || source.METRICS_TOKEN.length < 32)) errors.push('METRICS_TOKEN must contain at least 32 random characters');
   for (const name of ['ACCESS_TOKEN_TTL', 'REFRESH_TOKEN_TTL']) {
     if (source[name] && !/^[1-9]\d*[smhd]$/.test(source[name])) errors.push(`${name} must be a positive duration such as 15m or 7d`);
-  }
-  if (source.MUX_TEST_MODE && !['true', 'false'].includes(source.MUX_TEST_MODE)) errors.push('MUX_TEST_MODE must be true or false');
-  const mux = ['MUX_TOKEN_ID', 'MUX_TOKEN_SECRET', 'MUX_WEBHOOK_SECRET', 'MUX_SIGNING_KEY_ID', 'MUX_SIGNING_PRIVATE_KEY', 'STREAM_KEY_ENCRYPTION_KEY'];
-  if (mux.some((key) => source[key]) && mux.some((key) => !source[key])) errors.push('Configure all Mux credentials together or leave all unset');
-  if (source.STREAM_KEY_ENCRYPTION_KEY && !/^[a-f0-9]{64}$/i.test(source.STREAM_KEY_ENCRYPTION_KEY)) errors.push('STREAM_KEY_ENCRYPTION_KEY must be 64 hexadecimal characters');
-  if (source.MUX_SIGNING_PRIVATE_KEY) {
-    try {
-      const key = createPrivateKey(Buffer.from(source.MUX_SIGNING_PRIVATE_KEY, 'base64'));
-      if (key.asymmetricKeyType !== 'rsa' || key.asymmetricKeyDetails.modulusLength < 2048) throw new Error();
-    } catch { errors.push('MUX_SIGNING_PRIVATE_KEY must encode an RSA private PEM of at least 2048 bits'); }
   }
   const config = {
     production,

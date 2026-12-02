@@ -10,7 +10,9 @@ Use Node 24 LTS, one persistent API process, a Next.js container, managed Postgr
 and managed Redis. The supplied Caddy container exposes a single HTTPS origin and
 routes `/api/*` and `/socket.io/*` to the API. Everything else goes to Next.js.
 Only ports 80/443 are public; database, Redis, API and metrics ports stay private.
-OBS continues sending video directly to Mux; video does not pass through the API.
+This deployment serves the web app, API, and demo chat rooms. The media server
+and persistent recording volume are part of the
+[browser streaming plan](../architecture/BROWSER_STREAMING.md).
 
 **Keep exactly one API replica.** Redis provides shared limits and leased presence,
 but chat/moderation ordering and Socket.IO broadcasts still use local queues and
@@ -21,7 +23,7 @@ variable does not control your hosting platform: also set its replica count to 1
 
 The deployment is provider-neutral. Use a VM/container host that supports persistent
 WebSockets and background timers. Budget database, Redis, video storage and delivery
-costs separately. Do not enable Mux billable mode until you have limits and alerts.
+separately when moving beyond the demo.
 
 ## 1. Reproduce locally
 
@@ -132,11 +134,7 @@ and remove old fields in a later release. SQL rollback is not automatically safe
    manager for a managed deployment. Never put secrets in `NEXT_PUBLIC_*`, images,
    shell history, CI logs, or Git commits.
 4. Set `SITE_ADDRESS=staging.your-domain.example` and
-   `FRONTEND_URL=https://staging.your-domain.example`. Use a **separate Mux
-   environment**, its callback URL `/api/v1/webhooks/mux`, and test mode. Configure
-   all Mux credentials together; the encryption key is `openssl rand -hex 32`.
-   Preserve that encryption key in your secret backup: losing it loses access to
-   existing ingest secrets. If broadcasting is disabled, leave all Mux fields empty.
+   `FRONTEND_URL=https://staging.your-domain.example`.
 5. Point DNS to your container host, allow inbound 80/443 and preserve Caddy's data
    volume for certificates. Do not expose API port 3001 directly. Caddy is the one
    trusted proxy (`TRUST_PROXY_HOPS=1`); it replaces forwarded client headers. If
@@ -191,8 +189,8 @@ Compose rotates local logs at 3 × 10 MB per container.
 
 Create an external readiness uptime alert (for example after two minutes), alerts
 for elevated 5xx rate, p95 latency >1s, Redis memory/connection failures, PostgreSQL
-connection saturation/disk growth/backup failures, Mux webhook delivery failures,
-and video spending. Calibrate thresholds using your staging load test. Availability
+connection saturation, disk growth, and backup failures. Calibrate thresholds
+using your staging load test. Availability
 depends on both database and Redis. Redis outages reject rate-limited operations
 with 503 and disconnect sockets whose leases cannot renew; metadata cache reads
 fall back to PostgreSQL. Presence recovers on rejoin and stale leases expire after
@@ -206,24 +204,20 @@ Before promotion, exercise these on staging:
 - Register → login → `/auth/me` → refresh rotation → logout, and confirm secure
   cookies and no secrets in responses/logs. Review account/password recovery and
   email verification before allowing broad public signups (not yet implemented).
-- Creator create → OBS test ingest → provider callback marks LIVE → authenticated
-  playback → chat from two tabs → unique viewer counts → moderator ban/unban/delete
-  → stop → recording playback. Check provider callback retries and duplicates.
+- Create a creator draft, start a demo room, join chat from two tabs, and exercise
+  viewer counts, moderator actions, and ending the room.
 - Disconnect Redis: readiness becomes 503, sensitive operations fail closed. Restore
   it, reconnect clients and confirm count recovery. Kill/restart API and confirm
   stale leases expire. Stop PostgreSQL and confirm probes/alerts.
 - Apply migrations to a restored database, prove a backup restore, and roll back to
   the previous compatible app image. For an unsafe data migration, restore to a
   **new** database and plan cutover; never blindly reset the production schema.
-- Run a modest authorized load test with realistic login, discovery, chat and
-  playback-token traffic. Verify p95 latency, memory, pool limits, rate limits and
-  that the single API has capacity. Browser/video end-to-end and load tests remain
-  manual acceptance work; mocked provider tests do not prove real Mux delivery.
+- Run a modest authorized load test with realistic login, discovery, and chat
+  traffic. Verify p95 latency, memory, pool limits, rate limits, and API capacity.
 
 After an incident: preserve safe logs, restore service, rotate exposed credentials,
 record cause and recovery time, and add a regression test. Secret rotation for JWT
-keys invalidates sessions; encryption-key rotation needs a planned re-encryption
-process and must not be done by simply replacing the key.
+keys invalidates sessions.
 
 ## References
 

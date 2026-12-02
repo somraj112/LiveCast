@@ -20,6 +20,11 @@ LiveCast uses PostgreSQL through Prisma ORM. The Prisma schema is the source of 
 
 The schema uses UUID primary keys, snake_case PostgreSQL table and column names, foreign keys, uniqueness constraints, and query indexes for stream discovery, chat history, notifications, analytics, and creator pages.
 
+Applied migration files and legacy media columns remain in place so existing
+databases can upgrade safely. The planned browser streaming work will add
+recording metadata with forward-only migrations and store video on a persistent
+volume. See the [browser streaming plan](../architecture/BROWSER_STREAMING.md).
+
 ## Local setup
 
 1. Copy `.env.example` to `.env` and set `DATABASE_URL` for your PostgreSQL instance.

@@ -1,44 +1,22 @@
-# Product Breakdown
+# LiveCast project scope
 
-## Overview
+LiveCast is a project demo for creators who broadcast from their browser and
+viewers who watch live or return for a replay.
 
-This document outlines the key features and components of the streaming platform.
+## Available now
 
-## Core Features
+- Viewer and Creator signup, authentication, and creator profiles.
+- Creator stream drafts, scheduling, and demo chat rooms.
+- Discovery, follows, viewing history, live chat, presence, and moderation.
 
-### User Management
-- User authentication and authorization
-- Profile management
-- User preferences and settings
+## Next milestone
 
-### Content Streaming
-- Video upload and processing
-- Adaptive bitrate streaming
-- Real-time transcoding
+- Preview the camera and microphone and start or end a live video broadcast
+  inside Creator Studio.
+- Watch the broadcast in LiveCast and find the finished replay under **Past
+  broadcasts** on the creator profile.
+- Support ten five-minute recordings on persistent storage. Build and test on
+  a Mac first, then use an eligible Oracle Cloud Always Free VM for public demos.
 
-### Discovery & Recommendations
-- Content recommendations
-- Search functionality
-- Category browsing
-
-### Social Features
-- Comments and ratings
-- Follow/subscribe system
-- Share functionality
-
-## Technical Stack
-
-### Frontend
-- React/Next.js
-- TypeScript
-- Tailwind CSS or styled components
-
-### Backend
-- Node.js/Express or other backend framework
-- PostgreSQL or MongoDB
-- Redis for caching
-
-### Infrastructure
-- Docker containerization
-- CI/CD pipelines
-- Cloud deployment (AWS/GCP/Azure)
+See the [browser streaming plan](docs/architecture/BROWSER_STREAMING.md) for the
+architecture, storage assumptions, and acceptance checks.

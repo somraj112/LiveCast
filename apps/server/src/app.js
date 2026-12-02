@@ -7,7 +7,6 @@ import authRoutes from './routes/auth.js';
 import { categoryRouter, creatorStreamRouter, publicStreamRouter } from './routes/stream.js';
 import { creatorProfileRouter, discoveryRouter, viewerRouter } from './routes/discovery.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
-import { broadcastRouter, muxWebhookRouter, playbackRouter } from './routes/broadcast.js';
 import { requestContext, rateLimit, protectCookieActions, requireMetricsToken } from './middleware/production.js';
 import { observeRequests, registry } from './infrastructure/metrics.js';
 
@@ -33,14 +32,9 @@ app.use(
 app.get('/internal/metrics', requireMetricsToken, async (_req, res, next) => {
   try { res.type(registry.contentType).send(await registry.metrics()); } catch (error) { next(error); }
 });
-app.use('/api/v1', (req, res, next) => {
-  // Signed provider callbacks must remain deliverable during user traffic spikes.
-  if (req.path === '/webhooks/mux' || req.path === '/webhooks/mux/') return next();
-  return rateLimit('api', Number(process.env.API_RATE_LIMIT || 300), 60000)(req, res, next);
-});
+app.use('/api/v1', rateLimit('api', Number(process.env.API_RATE_LIMIT || 300), 60000));
 
 // Body parsing middleware
-mount('/api/v1/webhooks/mux', muxWebhookRouter);
 app.use(express.json({ limit: '32kb' }));
 app.use(express.urlencoded({ extended: false, limit: '32kb' }));
 app.use(cookieParser());
@@ -51,8 +45,6 @@ mount('/api/v1/auth', protectCookieActions, (req, res, next) => {
   if (req.method !== 'POST') return next();
   return rateLimit('auth', Number(process.env.AUTH_RATE_LIMIT || 20), 60000)(req, res, next);
 }, authRoutes);
-mount('/api/v1/creator/streams/:streamId/broadcast', broadcastRouter);
-mount('/api/v1/streams/:streamId/playback', playbackRouter);
 mount('/api/v1/categories', categoryRouter);
 mount('/api/v1/streams', publicStreamRouter);
 mount('/api/v1/creator/streams', creatorStreamRouter);

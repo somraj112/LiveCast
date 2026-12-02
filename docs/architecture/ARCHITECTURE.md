@@ -1,70 +1,24 @@
-# System Architecture
+# LiveCast architecture
 
-## Overview
+LiveCast is a monorepo with a Next.js web app, an Express API, and a shared UI
+package. PostgreSQL holds accounts and stream data. Socket.IO delivers chat
+and presence events to the browser.
 
-This document describes the high-level architecture of the streaming platform.
+| Component | Responsibility |
+| --- | --- |
+| Next.js | Discovery, profiles, accounts, Creator Studio, and demo chat rooms |
+| Express | Authentication, authorization, stream lifecycle, discovery, and history |
+| PostgreSQL and Prisma | Accounts, drafts, stream status, and durable chat data |
+| Socket.IO and Redis | Chat events, presence, rate limits, and metadata caching |
+| Caddy | Public HTTPS and routing for hosted deployments |
 
-## Architecture Diagram
+The demo uses one API replica. Chat moderation and ordering depend on local
+room membership and queues. See the [operations guide](../operations/PRODUCTION.md).
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                      Frontend (Web)                      │
-│                   React/Next.js App                      │
-└────────────────────┬────────────────────────────────────┘
-                     │
-                     │ HTTP/WebSocket
-                     │
-┌────────────────────▼────────────────────────────────────┐
-│                    API Gateway                          │
-│              Load Balancer / Router                      │
-└────────────────────┬────────────────────────────────────┘
-                     │
-        ┌────────────┼────────────┐
-        │            │            │
-┌───────▼──┐  ┌──────▼──┐  ┌─────▼──────┐
-│  Auth    │  │ Content │  │  Streaming │
-│  Service │  │ Service │  │  Service   │
-└───────┬──┘  └──────┬──┘  └─────┬──────┘
-        │            │            │
-        └────────────┼────────────┘
-                     │
-┌────────────────────▼────────────────────────────────────┐
-│              Data Layer                                  │
-│  ┌─────────────┐    ┌──────────┐    ┌─────────────┐   │
-│  │ PostgreSQL  │    │  Redis   │    │  S3 / CDN   │   │
-│  └─────────────┘    └──────────┘    └─────────────┘   │
-└─────────────────────────────────────────────────────────┘
-```
+The planned Creator Studio browser will publish video to MediaMTX over WebRTC.
+MediaMTX will serve viewers and write recordings to a persistent volume. The
+API will manage who can publish or watch and save recording metadata in
+PostgreSQL so creator profiles can link to available replays.
 
-## Components
-
-### Frontend Application (`apps/web`)
-- User interface built with React/Next.js
-- Responsive design for desktop and mobile
-- Real-time updates via WebSocket
-
-### Backend API (`apps/server`)
-- RESTful API endpoints
-- Business logic and authentication
-- WebSocket support for real-time features
-
-### Shared Packages (`packages/`)
-- `ui`: Reusable UI components
-- `types`: TypeScript type definitions
-- `config`: ESLint, Prettier, TypeScript configurations
-- `utils`: Common utility functions
-
-## Data Flow
-
-1. User interacts with frontend
-2. Frontend sends HTTP/WebSocket requests to API Gateway
-3. API Gateway routes to appropriate service
-4. Services process requests and interact with database
-5. Response sent back through API Gateway to frontend
-
-## Scalability Considerations
-
-- Horizontal scaling with load balancers
-- Database replication and sharding
-- Redis caching for frequently accessed data
-- CDN for static assets and video delivery
+See the [browser streaming plan](./BROWSER_STREAMING.md) for the lifecycle and
+local and cloud demo setups.
