@@ -12,6 +12,7 @@ export const registerSchema = z.object({
     .regex(/^[a-zA-Z0-9_]+$/, 'Username may contain only letters, numbers, and underscores.'),
   email,
   password,
+  role: z.enum(['VIEWER', 'CREATOR'], { error: 'Choose Viewer or Creator.' }).default('VIEWER'),
 }).strict();
 
 export const loginSchema = z.object({ email, password }).strict();

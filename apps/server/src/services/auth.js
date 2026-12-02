@@ -36,13 +36,13 @@ async function issueSession(user, db = prisma) {
   return { accessToken, refreshToken };
 }
 
-export async function register({ username, email, password }) {
+export async function register({ username, email, password, role }) {
   const passwordHash = await bcrypt.hash(password, 12);
 
   try {
     return await prisma.$transaction(async (tx) => {
       const user = await tx.user.create({
-        data: { username, email, passwordHash },
+        data: { username, email, passwordHash, role },
         select: userSelect,
       });
       const tokens = await issueSession(user, tx);

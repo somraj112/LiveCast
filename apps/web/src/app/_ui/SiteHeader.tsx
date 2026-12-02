@@ -1,6 +1,9 @@
 "use client";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import { useState } from "react";
+import { logout } from "@/lib/auth";
+import { useAuthSession } from "./AuthSession";
 export function SignalMark() {
   return (
     <svg viewBox="0 0 36 32" fill="none" aria-hidden="true">
@@ -12,6 +15,24 @@ export function SignalMark() {
 }
 export function SiteHeader() {
   const path = usePathname();
+  const router = useRouter();
+  const { session, setSessionUser } = useAuthSession();
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
+
+  async function signOut() {
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      await logout();
+      setSessionUser(null);
+      router.replace("/");
+    } catch (error) {
+      setSignOutError(error instanceof Error ? error.message : "Could not sign out. Try again.");
+    } finally {
+      setSigningOut(false);
+    }
+  }
   return (
     <header className="masthead">
       <div className="wrap mast-inner">
@@ -36,12 +57,24 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="account-links">
-          <Link href="/login">Log in</Link>
-          <Link href="/signup" className="lc-button lc-button--primary">
-            Join LiveCast <span aria-hidden="true">↗</span>
-          </Link>
+          {session.user ? (
+            <>
+              <span>{session.user.username}</span>
+              <button type="button" className="lc-button lc-button--ghost" onClick={signOut} disabled={signingOut}>
+                {signingOut ? "Signing out…" : "Sign out"}
+              </button>
+            </>
+          ) : session.status !== "loading" ? (
+            <>
+              <Link href="/login">Log in</Link>
+              <Link href="/signup" className="lc-button lc-button--primary">
+                Join LiveCast <span aria-hidden="true">↗</span>
+              </Link>
+            </>
+          ) : null}
         </div>
       </div>
+      {signOutError && <p className="wrap form-error" role="alert">{signOutError}</p>}
     </header>
   );
 }

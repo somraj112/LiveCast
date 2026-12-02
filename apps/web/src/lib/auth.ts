@@ -9,14 +9,28 @@ export type AuthUser = {
 };
 
 type SessionResponse = { user: AuthUser; accessToken: string };
-type ErrorResponse = { success: false; error: { code: string; message: string } };
+export type SignupRole = Extract<AuthUser["role"], "VIEWER" | "CREATOR">;
+type ErrorResponse = {
+  success: false;
+  error: {
+    code: string;
+    message: string;
+    details?: { field: string; message: string }[];
+  };
+};
 
 const apiUrl = process.env.NEXT_PUBLIC_API_URL || (process.env.NODE_ENV === "production" ? "/api/v1" : "http://localhost:3001/api/v1");
 const accessTokenKey = "livecast_access_token";
+const authFieldLabels: Record<string, string> = {
+  username: "Username",
+  email: "Email address",
+  password: "Password",
+  role: "Account type",
+};
 let refreshPromise: Promise<SessionResponse> | null = null;
 
 export class AuthApiError extends Error {
-  constructor(public readonly code: string, message: string) {
+  constructor(public readonly code: string, message: string, public readonly status?: number) {
     super(message);
     this.name = "AuthApiError";
   }
@@ -27,19 +41,28 @@ function rememberAccessToken(token: string) {
 }
 
 export async function apiRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${apiUrl}${path}`, {
-    ...init,
-    credentials: "include",
-    headers: { "Content-Type": "application/json", ...init.headers },
-  });
+  let response: Response;
+  try {
+    response = await fetch(`${apiUrl}${path}`, {
+      ...(path.startsWith("/auth/") ? { cache: "no-store" as const } : {}),
+      ...init,
+      credentials: "include",
+      headers: { "Content-Type": "application/json", ...init.headers },
+    });
+  } catch (cause) {
+    if (init.signal?.aborted) throw cause;
+    throw new AuthApiError("API_UNREACHABLE", "LiveCast’s server is unreachable. Check the connection and try again.");
+  }
   const payload = response.status === 204
     ? { success: true as const, data: undefined as T }
-    : (await response.json()) as { success: true; data: T } | ErrorResponse;
-  if (!response.ok || !payload.success) {
-    const error = (payload as ErrorResponse).error;
-    throw new AuthApiError(error?.code || "REQUEST_FAILED", error?.message || "The request failed.");
-  }
-  return payload.data;
+    : (await response.json().catch(() => null)) as { success: true; data: T } | ErrorResponse | null;
+  if (response.ok && payload?.success) return payload.data;
+
+  const error = payload?.success === false ? payload.error : undefined;
+  const issue = error?.details?.[0];
+  const field = issue && authFieldLabels[issue.field];
+  const message = issue && field ? `${field}: ${issue.message}` : error?.message;
+  throw new AuthApiError(error?.code || "REQUEST_FAILED", message || "LiveCast’s server returned an unexpected response. Try again.", response.status);
 }
 
 export async function authenticatedRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -54,13 +77,15 @@ export async function authenticatedRequest<T>(path: string, init: RequestInit = 
   try {
     return await execute(token);
   } catch (error) {
-    if (!(error instanceof AuthApiError) || error.code !== "INVALID_TOKEN") throw error;
-    token = (await refreshSession()).accessToken;
+    if (!(error instanceof AuthApiError) || !["INVALID_TOKEN", "ACCOUNT_NOT_FOUND"].includes(error.code)) throw error;
+    const storedToken = window.sessionStorage.getItem(accessTokenKey);
+    token = storedToken && storedToken !== token ? storedToken : (await refreshSession()).accessToken;
     return execute(token);
   }
 }
 
-export async function register(input: { username: string; email: string; password: string }) {
+export async function register(input: { username: string; email: string; password: string; role: SignupRole }) {
+  await refreshPromise?.catch(() => undefined);
   const session = await apiRequest<SessionResponse>("/auth/register", {
     method: "POST",
     body: JSON.stringify(input),
@@ -70,6 +95,7 @@ export async function register(input: { username: string; email: string; passwor
 }
 
 export async function login(input: { email: string; password: string }) {
+  await refreshPromise?.catch(() => undefined);
   const session = await apiRequest<SessionResponse>("/auth/login", {
     method: "POST",
     body: JSON.stringify(input),
@@ -85,6 +111,10 @@ export function refreshSession() {
         rememberAccessToken(session.accessToken);
         return session;
       })
+      .catch((error: unknown) => {
+        if (error instanceof AuthApiError && error.status === 401) window.sessionStorage.removeItem(accessTokenKey);
+        throw error;
+      })
       .finally(() => {
         refreshPromise = null;
       });
@@ -97,6 +127,7 @@ export async function getCurrentUser() {
 }
 
 export async function logout() {
+  await refreshPromise?.catch(() => undefined);
   await apiRequest<{ message: string }>("/auth/logout", { method: "POST" });
   window.sessionStorage.removeItem(accessTokenKey);
 }
