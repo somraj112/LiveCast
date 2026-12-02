@@ -47,8 +47,3 @@ creatorStreamRouter.post(
   validateParams(streamIdSchema),
   asyncHandler(streamController.endStream)
 );
-creatorStreamRouter.get(
-  '/:streamId/stream-key',
-  validateParams(streamIdSchema),
-  asyncHandler(streamController.getStreamKey)
-);

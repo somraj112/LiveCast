@@ -43,12 +43,6 @@ export async function deleteStream(req, res) {
   return res.status(204).send();
 }
 
-export async function getStreamKey(req, res) {
-  const stream = await streamService.getStreamKey(req.validatedParams.streamId, req.user.id);
-  res.set('Cache-Control', 'no-store');
-  return res.status(200).json({ success: true, data: stream });
-}
-
 export async function getPublicStream(req, res) {
   const stream = await streamService.getPublicStream(req.validatedParams.streamId);
   return res.status(200).json({ success: true, data: { stream } });

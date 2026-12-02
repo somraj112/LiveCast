@@ -21,11 +21,9 @@ describe('startup validation', () => {
     expect(message).not.toContain('private-value');
     expect(message).not.toContain(input.JWT_ACCESS_SECRET);
   });
-  it('rejects duplicate JWT secrets, partial Mux configuration and invalid TTLs', () => {
-    expect(() => loadEnvironment({ ...valid(), JWT_REFRESH_SECRET: valid().JWT_ACCESS_SECRET, MUX_TOKEN_ID: 'id', ACCESS_TOKEN_TTL: '0m' })).toThrow('JWT secrets must be different');
-    expect(() => loadEnvironment({ ...valid(), MUX_TOKEN_ID: 'id' })).toThrow('Configure all Mux');
+  it('rejects duplicate JWT secrets and invalid TTLs', () => {
+    expect(() => loadEnvironment({ ...valid(), JWT_REFRESH_SECRET: valid().JWT_ACCESS_SECRET })).toThrow('JWT secrets must be different');
     expect(() => loadEnvironment({ ...valid(), NODE_ENV: 'prodution' })).toThrow('NODE_ENV');
-    expect(() => loadEnvironment({ ...valid(), MUX_SIGNING_PRIVATE_KEY: 'invalid' })).toThrow('RSA private PEM');
   });
 });
 

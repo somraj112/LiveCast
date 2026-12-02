@@ -174,19 +174,6 @@ describe('creator stream management', () => {
     expect(listed.status).toBe(200);
     expect(listed.body.data.streams).toHaveLength(1);
     expect(listed.body.data.streams[0]).not.toHaveProperty('streamKey');
-
-    const streamId = created.body.data.stream.id;
-    const key = await request(app)
-      .get(`/api/v1/creator/streams/${streamId}/stream-key`)
-      .set(authorized(tokens.creator));
-    expect(key.status).toBe(200);
-    expect(key.body.data.streamKey).toBeTruthy();
-    expect(key.headers['cache-control']).toBe('no-store');
-
-    const otherCreator = await request(app)
-      .get(`/api/v1/creator/streams/${streamId}/stream-key`)
-      .set(authorized(tokens.otherCreator));
-    expect(otherCreator.status).toBe(404);
   });
 
   it('enforces ownership and valid status transitions', async () => {

@@ -16,8 +16,8 @@ Authorization: Bearer {access_token}
 
 ## Endpoints
 
-OBS ingest, HLS playback, provider status callbacks, and finalized recordings are documented
-in [BROADCASTING.md](./BROADCASTING.md).
+See [browser streaming and creator replays](../architecture/BROWSER_STREAMING.md)
+for the planned media flow. The API below currently supports demo rooms.
 
 Realtime room events, authentication, chat, viewer counts, and moderation are documented in
 [REALTIME.md](./REALTIME.md).
@@ -142,6 +142,7 @@ POST /creator/streams/{stream_id}/end
 
 Valid transitions are `DRAFT → SCHEDULED → LIVE → ENDED`; creators may also start a
 draft immediately. Starting an ended stream or ending a non-live stream returns `409`.
+Starting currently opens a demo chat room. It does not capture or record video.
 
 #### Delete a stream
 ```http
@@ -150,15 +151,6 @@ Authorization: Bearer {access_token}
 ```
 
 Live streams must be ended before deletion.
-
-#### Retrieve the private stream key
-```http
-GET /creator/streams/{stream_id}/stream-key
-Authorization: Bearer {access_token}
-```
-
-This ownership-protected response uses `Cache-Control: no-store`. The key is never
-included in public endpoints or creator dashboard list responses.
 
 #### Public stream details
 ```http

@@ -32,8 +32,7 @@ We need to select technologies for frontend, backend, and database that support 
 - **Frontend:** React/Next.js for Server-Side Rendering and best practices
 - **Backend:** Node.js with Express for JavaScript code reuse
 - **Database:** PostgreSQL for ACID compliance and relational data
-- **Caching:** Redis for session management and frequently accessed data
-- **Task Queue:** Bull (Redis-backed) for video processing
+- **Redis:** Rate limiting, leased presence, and metadata caching
 
 **Consequences:**
 - JavaScript/TypeScript across the stack for developer productivity
@@ -81,24 +80,26 @@ Use WebSockets for real-time bidirectional communication. Implement Socket.io fo
 
 ---
 
-## ADR-005: Video Processing Strategy
+## ADR-005: Browser broadcasting and replay storage
 
 **Status:** Accepted
 
 **Context:**
-Videos need to be processed, transcoded, and stored efficiently.
+Creators should be able to start a video broadcast directly from Creator Studio.
+Viewers should be able to watch the replay from the creator's profile after the
+broadcast ends. The project demo has no managed media subscription.
 
 **Decision:**
-Implement asynchronous video processing using a job queue (Bull):
-1. Store uploaded files in S3/cloud storage
-2. Enqueue transcoding jobs
-3. Process in background workers
-4. Store processed versions in CDN
+Implement browser publishing over WebRTC with MediaMTX. Record media to a
+persistent volume and store replay metadata in PostgreSQL. Develop locally
+first, then target an Oracle Cloud Always Free VM for the public demo.
+See the [browser streaming plan](../architecture/BROWSER_STREAMING.md).
 
 **Consequences:**
-- Improved user experience (no blocking uploads)
-- Scalable video processing
-- Increased infrastructure complexity
+- LiveCast owns the creator and viewer experience.
+- The host supplies disk space, network capacity, and recording backups.
+- The demo targets ten five-minute recordings. Expanding beyond that requires
+  measuring storage, delivery, and media processing needs.
 
 ---
 
